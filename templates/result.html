@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Results – Georgian Grammar{% endblock %}
+{% block content %}
+<section class="card hero">
+  <h1>Your score</h1>
+  <div class="score {% if pct >= 70 %}good{% elif pct >= 40 %}ok{% else %}low{% endif %}">{{ score }} / {{ total }}</div>
+  <p class="lead">{{ message }}</p>
+  <div class="actions center">
+    <form method="post" action="{{ url_for('quiz') }}"><button class="btn btn-new" type="submit">⟳ Try a new quiz</button></form>
+    <a class="btn btn-home" href="{{ url_for('index') }}">⌂ Home</a>
+  </div>
+</section>
+
+<h2 class="section-title">Review</h2>
+{% for r in review %}
+<section class="card review {{ 'right' if r.correct else 'wrong' }}">
+  <div class="review-head">
+    <span class="qnum">{{ r.number }}</span>
+    <span class="badge">{{ '✔ Correct' if r.correct else '✘ Incorrect' }}</span>
+    <span class="cat">{{ r.category }}</span>
+  </div>
+  <p class="qtext">{{ r.question }}</p>
+  <p>Your answer: <strong class="{{ 'ok-text' if r.correct else 'bad-text' }}">{{ r.chosen or '— no answer —' }}</strong></p>
+  {% if not r.correct %}<p>Correct answer: <strong class="ok-text">{{ r.answer }}</strong></p>{% endif %}
+  <p class="explain">💡 {{ r.explanation }}</p>
+</section>
+{% endfor %}
+
+<div class="actions center">
+  <form method="post" action="{{ url_for('quiz') }}"><button class="btn btn-new" type="submit">⟳ Try a new quiz</button></form>
+</div>
+{% endblock %}

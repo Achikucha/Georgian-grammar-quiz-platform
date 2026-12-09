@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Quiz – Georgian Grammar{% endblock %}
+{% block content %}
+<div class="progress-wrap" aria-live="polite">
+  <div class="progress-text"><span id="answered">0</span> / {{ length }} answered</div>
+  <div class="progress"><div class="progress-bar" id="bar"></div></div>
+</div>
+
+<form id="quizForm" method="post" action="{{ url_for('result') }}">
+  {% for it in items %}
+  <fieldset class="card question">
+    <legend><span class="qnum">{{ it.number }}</span><span class="cat">{{ it.category }}</span></legend>
+    <p class="qtext">{{ it.question }}</p>
+    <div class="options">
+      {% for opt in it.options %}
+      <label class="option">
+        <input type="radio" name="q{{ it.number }}" value="{{ opt }}">
+        <span>{{ opt }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+
+  <div class="actions">
+    <button class="btn btn-submit" type="submit">✔ Submit answers</button>
+    <button class="btn btn-reset" type="reset" id="resetBtn">↺ Clear answers</button>
+    <button class="btn btn-new" type="submit" formaction="{{ url_for('quiz') }}" formnovalidate>⟳ New questions</button>
+  </div>
+</form>
+
+<script>
+  const form = document.getElementById('quizForm');
+  const total = {{ length }};
+  function update() {
+    const n = new Set([...form.querySelectorAll('input:checked')].map(i => i.name)).size;
+    document.getElementById('answered').textContent = n;
+    document.getElementById('bar').style.width = (n / total * 100) + '%';
+  }
+  form.addEventListener('change', update);
+  form.addEventListener('reset', () => setTimeout(update, 0));
+  form.addEventListener('submit', e => {
+    const n = new Set([...form.querySelectorAll('input:checked')].map(i => i.name)).size;
+    if (e.submitter && e.submitter.classList.contains('btn-submit') && n < total &&
+        !confirm(`You answered ${n} of ${total} questions. Submit anyway?`)) e.preventDefault();
+  });
+</script>
+{% endblock %}

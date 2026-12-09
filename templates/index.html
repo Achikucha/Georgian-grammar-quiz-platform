@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card hero">
+  <h1>Test your Georgian grammar</h1>
+  <p class="lead">Each quiz has <strong>{{ length }} random questions</strong> drawn from a pool of {{ total }}:
+    alphabet, cases, postpositions, pronouns, verbs and numbers.</p>
+  <ul class="tips">
+    <li>Pick one answer per question.</li>
+    <li>You can change answers before submitting.</li>
+    <li>Get explanations for every question at the end.</li>
+  </ul>
+  <form method="post" action="{{ url_for('quiz') }}">
+    <button class="btn btn-start" type="submit">▶ Start quiz</button>
+  </form>
+</section>
+{% endblock %}
