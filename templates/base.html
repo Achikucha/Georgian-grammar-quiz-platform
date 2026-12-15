@@ -1,18 +1,29 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ka">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Georgian Grammar Quiz{% endblock %}</title>
+  <title>{% block title %}ქართული გრამატიკის ქვიზი{% endblock %}</title>
+  <script>document.documentElement.classList.add('js')</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="topbar">
-    <a href="{{ url_for('index') }}" class="brand"><span class="brand-ge">ქართული</span> Grammar Quiz</a>
+    <div class="topbar-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-mark" aria-hidden="true">ქ</span>
+        <span class="brand-text">გრამატიკის ქვიზი</span>
+      </a>
+      <a href="{{ url_for('index') }}" class="nav-link">მთავარი</a>
+    </div>
   </header>
   <main class="container">
     {% block content %}{% endblock %}
   </main>
-  <footer class="footer">Practise Georgian grammar – a new random quiz every time.</footer>
+  <footer class="footer">ივარჯიშეთ ქართულ გრამატიკაში – ყოველ ჯერზე ახალი შემთხვევითი კითხვები.</footer>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

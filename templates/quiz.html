@@ -1,48 +1,139 @@
 {% extends "base.html" %}
-{% block title %}Quiz – Georgian Grammar{% endblock %}
+{% block title %}ქვიზი – ქართული გრამატიკა{% endblock %}
 {% block content %}
-<div class="progress-wrap" aria-live="polite">
-  <div class="progress-text"><span id="answered">0</span> / {{ length }} answered</div>
-  <div class="progress"><div class="progress-bar" id="bar"></div></div>
-</div>
-
 <form id="quizForm" method="post" action="{{ url_for('result') }}">
+  <div class="quiz-head card">
+    <div class="progress-text">
+      <span class="js-only">კითხვა <strong id="current">1</strong> / {{ length }}</span>
+      <span>პასუხი გაეცა: <strong id="answered">0</strong> / {{ length }}</span>
+    </div>
+    <div class="progress" role="progressbar" aria-label="პასუხების პროგრესი"
+         aria-valuemin="0" aria-valuemax="{{ length }}" aria-valuenow="0" id="progress">
+      <div class="progress-bar" id="bar"></div>
+    </div>
+    <nav class="dots js-only" aria-label="კითხვებზე გადასვლა">
+      {% for it in items %}
+      <button type="button" class="dot" data-go="{{ loop.index0 }}" aria-label="კითხვა {{ it.number }}">{{ it.number }}</button>
+      {% endfor %}
+    </nav>
+  </div>
+
   {% for it in items %}
-  <fieldset class="card question">
-    <legend><span class="qnum">{{ it.number }}</span><span class="cat">{{ it.category }}</span></legend>
+  <fieldset class="card question" data-index="{{ loop.index0 }}">
+    <legend class="qmeta">
+      <span class="qnum">{{ it.number }}</span>
+      <span class="cat">{{ it.category }}</span>
+    </legend>
     <p class="qtext">{{ it.question }}</p>
     <div class="options">
       {% for opt in it.options %}
       <label class="option">
-        <input type="radio" name="q{{ it.number }}" value="{{ opt }}">
-        <span>{{ opt }}</span>
+        <input type="radio" name="q{{ it.number }}" value="{{ loop.index0 }}">
+        <span class="opt-body">
+          <span class="opt-letter">{{ letters[loop.index0] }}</span>
+          <span class="opt-text">{{ opt }}</span>
+        </span>
       </label>
       {% endfor %}
     </div>
   </fieldset>
   {% endfor %}
 
+  <div class="step-nav js-only">
+    <button class="btn btn-ghost" type="button" id="prevBtn">← წინა</button>
+    <span class="kbd-hint">კლავიშები: <kbd>1</kbd>–<kbd>4</kbd> პასუხი, <kbd>←</kbd> <kbd>→</kbd> ნავიგაცია</span>
+    <button class="btn btn-primary" type="button" id="nextBtn">შემდეგი →</button>
+  </div>
+
   <div class="actions">
-    <button class="btn btn-submit" type="submit">✔ Submit answers</button>
-    <button class="btn btn-reset" type="reset" id="resetBtn">↺ Clear answers</button>
-    <button class="btn btn-new" type="submit" formaction="{{ url_for('quiz') }}" formnovalidate>⟳ New questions</button>
+    <button class="btn btn-success" type="submit" id="submitBtn">✔ პასუხების გაგზავნა</button>
+    <button class="btn btn-ghost" type="reset">↺ გასუფთავება</button>
+    <button class="btn btn-ghost" type="submit" formaction="{{ url_for('quiz') }}" formnovalidate data-skip-confirm>⟳ ახალი კითხვები</button>
   </div>
 </form>
+{% endblock %}
 
+{% block scripts %}
 <script>
+(() => {
   const form = document.getElementById('quizForm');
-  const total = {{ length }};
-  function update() {
-    const n = new Set([...form.querySelectorAll('input:checked')].map(i => i.name)).size;
+  const questions = [...form.querySelectorAll('.question')];
+  const dots = [...form.querySelectorAll('.dot')];
+  const total = questions.length;
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  let current = 0;
+
+  const isAnswered = q => !!q.querySelector('input:checked');
+  const answeredCount = () => questions.filter(isAnswered).length;
+
+  function render() {
+    questions.forEach((q, i) => q.classList.toggle('active', i === current));
+    dots.forEach((d, i) => {
+      d.classList.toggle('current', i === current);
+      d.classList.toggle('answered', isAnswered(questions[i]));
+      d.setAttribute('aria-current', i === current ? 'step' : 'false');
+    });
+    const n = answeredCount();
+    document.getElementById('current').textContent = current + 1;
     document.getElementById('answered').textContent = n;
     document.getElementById('bar').style.width = (n / total * 100) + '%';
+    document.getElementById('progress').setAttribute('aria-valuenow', n);
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
   }
-  form.addEventListener('change', update);
-  form.addEventListener('reset', () => setTimeout(update, 0));
-  form.addEventListener('submit', e => {
-    const n = new Set([...form.querySelectorAll('input:checked')].map(i => i.name)).size;
-    if (e.submitter && e.submitter.classList.contains('btn-submit') && n < total &&
-        !confirm(`You answered ${n} of ${total} questions. Submit anyway?`)) e.preventDefault();
+
+  function go(i) {
+    current = Math.max(0, Math.min(total - 1, i));
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  prevBtn.addEventListener('click', () => go(current - 1));
+  nextBtn.addEventListener('click', () => go(current + 1));
+  dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+
+  form.addEventListener('change', e => {
+    const q = e.target.closest('.question');
+    const wasFirstAnswer = q && !q.dataset.touched;
+    if (q) q.dataset.touched = '1';
+    render();
+    // Move on automatically the first time a question is answered.
+    if (wasFirstAnswer && current < total - 1) setTimeout(() => go(current + 1), 350);
   });
+
+  form.addEventListener('reset', () => {
+    questions.forEach(q => delete q.dataset.touched);
+    setTimeout(() => go(0), 0);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const onRadio = e.target.matches && e.target.matches('input[type=radio]');
+    if (e.key >= '1' && e.key <= '4') {
+      const input = questions[current].querySelectorAll('input')[+e.key - 1];
+      if (input) { input.checked = true; input.dispatchEvent(new Event('change', { bubbles: true })); }
+    } else if (e.key === 'ArrowRight' && !onRadio) {
+      go(current + 1);
+    } else if (e.key === 'ArrowLeft' && !onRadio) {
+      go(current - 1);
+    } else if (e.key === 'Enter' && onRadio) {
+      e.preventDefault();           // don't submit the whole quiz from a radio
+      go(current + 1);
+    }
+  });
+
+  form.addEventListener('submit', e => {
+    if (e.submitter && e.submitter.hasAttribute('data-skip-confirm')) return;
+    const n = answeredCount();
+    if (n < total && !confirm(`თქვენ უპასუხეთ ${total}-დან ${n} კითხვას. მაინც გააგზავნოთ?`)) {
+      e.preventDefault();
+      const firstOpen = questions.findIndex(q => !isAnswered(q));
+      if (firstOpen >= 0) go(firstOpen);
+    }
+  });
+
+  render();
+})();
 </script>
 {% endblock %}

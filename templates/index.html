@@ -1,16 +1,59 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="card hero">
-  <h1>Test your Georgian grammar</h1>
-  <p class="lead">Each quiz has <strong>{{ length }} random questions</strong> drawn from a pool of {{ total }}:
-    alphabet, cases, postpositions, pronouns, verbs and numbers.</p>
-  <ul class="tips">
-    <li>Pick one answer per question.</li>
-    <li>You can change answers before submitting.</li>
-    <li>Get explanations for every question at the end.</li>
-  </ul>
-  <form method="post" action="{{ url_for('quiz') }}">
-    <button class="btn btn-start" type="submit">▶ Start quiz</button>
-  </form>
+<section class="hero">
+  <span class="eyebrow">{{ total }} კითხვა · {{ categories|length }} თემა</span>
+  <h1>შეამოწმეთ ქართული გრამატიკის ცოდნა</h1>
+  <p class="lead">ანბანი, ბრუნვები, თანდებულები, ზმნა, რიცხვითი სახელი, მართლწერა და სხვა – აირჩიეთ თემა და კითხვების რაოდენობა.</p>
+</section>
+
+<form class="card setup" method="post" action="{{ url_for('quiz') }}">
+  <fieldset class="field">
+    <legend class="field-label">თემა</legend>
+    <div class="chips">
+      <label class="chip">
+        <input type="radio" name="category" value="" {% if not selected_category %}checked{% endif %}>
+        <span>ყველა თემა <small class="count">{{ total }}</small></span>
+      </label>
+      {% for name, count in categories.items() %}
+      <label class="chip">
+        <input type="radio" name="category" value="{{ name }}" {% if name == selected_category %}checked{% endif %}>
+        <span>{{ name }} <small class="count">{{ count }}</small></span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset class="field">
+    <legend class="field-label">კითხვების რაოდენობა</legend>
+    <div class="segmented">
+      {% for n in lengths %}
+      <label>
+        <input type="radio" name="length" value="{{ n }}" {% if n == selected_length %}checked{% endif %}>
+        <span>{{ n }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <p class="hint">თუ არჩეულ თემაში ნაკლები კითხვაა, ქვიზში ყველა მათგანი შევა.</p>
+  </fieldset>
+
+  <button class="btn btn-primary btn-lg" type="submit">ქვიზის დაწყება <span aria-hidden="true">→</span></button>
+</form>
+
+<section class="features">
+  <div class="feature">
+    <span class="feature-icon" aria-hidden="true">🎲</span>
+    <h3>შემთხვევითი კითხვები</h3>
+    <p>ყოველ ჯერზე კითხვებიც და პასუხების რიგიც ახლიდან ირევა.</p>
+  </div>
+  <div class="feature">
+    <span class="feature-icon" aria-hidden="true">💡</span>
+    <h3>განმარტებები</h3>
+    <p>ბოლოს ყველა კითხვას მოკლე წესი და მაგალითი ახლავს.</p>
+  </div>
+  <div class="feature">
+    <span class="feature-icon" aria-hidden="true">📊</span>
+    <h3>შედეგი თემებით</h3>
+    <p>ნახეთ, რომელ თემაში ხართ ძლიერი და რომელს სჭირდება გამეორება.</p>
+  </div>
 </section>
 {% endblock %}

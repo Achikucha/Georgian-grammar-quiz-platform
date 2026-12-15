@@ -1,32 +1,94 @@
 {% extends "base.html" %}
-{% block title %}Results – Georgian Grammar{% endblock %}
+{% block title %}შედეგი – ქართული გრამატიკა{% endblock %}
 {% block content %}
-<section class="card hero">
-  <h1>Your score</h1>
-  <div class="score {% if pct >= 70 %}good{% elif pct >= 40 %}ok{% else %}low{% endif %}">{{ score }} / {{ total }}</div>
-  <p class="lead">{{ message }}</p>
-  <div class="actions center">
-    <form method="post" action="{{ url_for('quiz') }}"><button class="btn btn-new" type="submit">⟳ Try a new quiz</button></form>
-    <a class="btn btn-home" href="{{ url_for('index') }}">⌂ Home</a>
+{% set level = 'good' if pct >= 70 else ('ok' if pct >= 40 else 'low') %}
+<section class="card result-hero">
+  <div class="score-ring {{ level }}" style="--pct: {{ pct }}">
+    <div class="score-inner">
+      <span class="score">{{ score }}<small>/{{ total }}</small></span>
+      <span class="score-pct">{{ pct }}%</span>
+    </div>
+  </div>
+  <div class="result-summary">
+    <h1>თქვენი შედეგი</h1>
+    <p class="lead">{{ message }}</p>
+    <div class="stats">
+      <span class="stat stat-right"><strong>{{ score }}</strong> სწორი</span>
+      <span class="stat stat-wrong"><strong>{{ wrong }}</strong> შეცდომა</span>
+      <span class="stat stat-skip"><strong>{{ skipped }}</strong> გამოტოვებული</span>
+    </div>
+    <div class="actions">
+      <form method="post" action="{{ url_for('quiz') }}"><button class="btn btn-primary" type="submit">⟳ ახალი ქვიზი</button></form>
+      <a class="btn btn-ghost" href="{{ url_for('index') }}">⌂ თემის შეცვლა</a>
+    </div>
   </div>
 </section>
 
-<h2 class="section-title">Review</h2>
-{% for r in review %}
-<section class="card review {{ 'right' if r.correct else 'wrong' }}">
-  <div class="review-head">
-    <span class="qnum">{{ r.number }}</span>
-    <span class="badge">{{ '✔ Correct' if r.correct else '✘ Incorrect' }}</span>
-    <span class="cat">{{ r.category }}</span>
+{% if breakdown|length > 1 %}
+<section class="card">
+  <h2 class="card-title">შედეგი თემების მიხედვით</h2>
+  <div class="breakdown">
+    {% for b in breakdown %}
+    <div class="bd-row">
+      <span class="bd-name">{{ b.name }}</span>
+      <span class="bd-bar"><span class="bd-fill {{ 'good' if b.pct >= 70 else ('ok' if b.pct >= 40 else 'low') }}" style="width: {{ b.pct }}%"></span></span>
+      <span class="bd-val">{{ b.right }}/{{ b.total }}</span>
+    </div>
+    {% endfor %}
   </div>
-  <p class="qtext">{{ r.question }}</p>
-  <p>Your answer: <strong class="{{ 'ok-text' if r.correct else 'bad-text' }}">{{ r.chosen or '— no answer —' }}</strong></p>
-  {% if not r.correct %}<p>Correct answer: <strong class="ok-text">{{ r.answer }}</strong></p>{% endif %}
-  <p class="explain">💡 {{ r.explanation }}</p>
 </section>
-{% endfor %}
+{% endif %}
+
+<div class="review-head-row">
+  <h2 class="section-title">პასუხების მიმოხილვა</h2>
+  <div class="tabs js-only" role="tablist">
+    <button type="button" class="tab active" data-filter="all" role="tab" aria-selected="true">ყველა ({{ total }})</button>
+    <button type="button" class="tab" data-filter="wrong" role="tab" aria-selected="false">შეცდომები ({{ total - score }})</button>
+  </div>
+</div>
+
+<div class="review-list" id="reviewList">
+  {% for r in review %}
+  <section class="card review {{ 'right' if r.correct else 'wrong' }}">
+    <div class="qmeta">
+      <span class="qnum">{{ r.number }}</span>
+      <span class="badge">{% if r.correct %}✔ სწორია{% elif r.chosen is none %}– პასუხი არ გაცემულა{% else %}✘ არასწორია{% endif %}</span>
+      <span class="cat">{{ r.category }}</span>
+    </div>
+    <p class="qtext">{{ r.question }}</p>
+    <ul class="review-options">
+      {% for opt in r.options %}
+      {% set is_correct = loop.index0 == r.correct_pos %}
+      {% set is_chosen = loop.index0 == r.chosen %}
+      <li class="ropt {% if is_correct %}is-correct{% elif is_chosen %}is-wrong{% endif %}">
+        <span class="opt-letter">{{ letters[loop.index0] }}</span>
+        <span class="opt-text">{{ opt }}</span>
+        {% if is_chosen %}<span class="ropt-tag">თქვენი პასუხი</span>{% endif %}
+        {% if is_correct and not is_chosen %}<span class="ropt-tag">სწორი პასუხი</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="explain"><span aria-hidden="true">💡</span> {{ r.explanation }}</p>
+  </section>
+  {% endfor %}
+  {% if score == total %}<p class="empty-note card">შეცდომები არ გაქვთ – ყოჩაღ! 🎉</p>{% endif %}
+</div>
 
 <div class="actions center">
-  <form method="post" action="{{ url_for('quiz') }}"><button class="btn btn-new" type="submit">⟳ Try a new quiz</button></form>
+  <form method="post" action="{{ url_for('quiz') }}"><button class="btn btn-primary" type="submit">⟳ ახალი ქვიზი</button></form>
+  <a class="btn btn-ghost" href="{{ url_for('index') }}">⌂ მთავარი</a>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const list = document.getElementById('reviewList');
+  const tabs = document.querySelectorAll('.tab');
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    tabs.forEach(t => { t.classList.toggle('active', t === tab); t.setAttribute('aria-selected', t === tab); });
+    list.classList.toggle('only-wrong', tab.dataset.filter === 'wrong');
+  }));
+})();
+</script>
 {% endblock %}
