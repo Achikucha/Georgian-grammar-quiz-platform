@@ -1,0 +1,7 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# Netlify has no Python runtime, so app.py itself doesn't run here. The build
+# exports the questions and templates, and netlify/functions/quiz.mts serves them.
+[build]
+  command = "python build_netlify.py"
+  publish = "dist"
